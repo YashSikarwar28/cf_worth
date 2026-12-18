@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Script from "next/script";
+import { Analytics } from "@vercel/analytics/next";
 import "./style.css";
 
 const title = "CFWorth | Codeforces Profile Worth Calculator";
@@ -37,12 +37,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     <html lang="en">
       <body>
         {children}
-        {process.env.VERCEL_ENV === "production" && (
-          <Script
-            src="/_vercel/insights/script.js"
-            strategy="afterInteractive"
-          />
-        )}
+        {process.env.VERCEL_ENV === "production" && <Analytics />}
       </body>
     </html>
   );
