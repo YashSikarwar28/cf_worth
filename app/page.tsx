@@ -217,7 +217,10 @@ export default function Home() {
               <h1>
                 How much is your
                 <br />
-                <span>Codeforces</span> <em>worth?</em>
+                <span>
+                  Code<span className="forces">forces</span>
+                </span>{" "}
+                <em>worth?</em>
               </h1>
               <form className="lookup" onSubmit={submit}>
                 <span>@</span>
@@ -352,10 +355,6 @@ export default function Home() {
               </div>
             </details>
           ))}
-          <small>
-            Checked profiles enter the rankings · Check again after 24 hours to
-            refresh
-          </small>
         </section>
         <section className="board">
           <div className="bar">

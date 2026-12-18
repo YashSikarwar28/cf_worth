@@ -21,6 +21,7 @@
   --edge: #d7d8dc;
   --hover: #f6f7f9;
   --grid: #20283316;
+  --forces: #3b5998;
   --row: 50px;
 }
 .dark {
@@ -31,6 +32,7 @@
   --edge: #3c3c44;
   --hover: #212124;
   --grid: #ffffff18;
+  --forces: #91b5ff;
 }
 body {
   font-family: Inter, sans-serif;
@@ -98,7 +100,7 @@ h1,
   letter-spacing: -0.068em;
   color: var(--ink);
 }
-h1 span,
+h1 > span,
 .challenge span {
   display: inline-block;
   font: 400 1.26em/1.18 Brush;
@@ -106,6 +108,9 @@ h1 span,
   transform: rotate(-2deg) skewX(-6deg);
   -webkit-text-stroke: 0.014em;
   margin-right: 0.13em;
+}
+h1 .forces {
+  color: var(--forces);
 }
 h1 em {
   font: italic 500 1.07em/1 News;
