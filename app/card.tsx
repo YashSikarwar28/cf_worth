@@ -1,0 +1,181 @@
+import { useEffect, useRef } from "react";
+import { Player, money, styles } from "./demo";
+async function picture(src: string) {
+  const img = new Image();
+  img.src = src;
+  try {
+    await img.decode();
+    return img;
+  } catch {
+    return null;
+  }
+}
+// Draw the same high-resolution artwork for display and export.
+async function paint(p: Player, style: string) {
+  const [avatar, mountain] = await Promise.all([
+    picture(p.avatar),
+    style === "Summit" ? picture("/summit.webp") : null,
+    document.fonts.load("800 40px Inter"),
+    document.fonts.load("40px Brush"),
+    document.fonts.load("italic 40px News"),
+  ]);
+  const el = document.createElement("canvas");
+  el.width = 1600;
+  el.height = 880;
+  const ctx = el.getContext("2d")!;
+  ctx.scale(2, 2);
+  const graph = style === "Graph",
+    ticket = style === "Ticket",
+    mono = style === "Mono";
+  const ink = graph ? "#fff" : "#101113",
+    soft = graph ? "#c9ccd3" : "#444",
+    accent = ticket ? "#b52918" : ink;
+  function text(
+    value: string,
+    x: number,
+    y: number,
+    size: number,
+    weight = 500,
+    color = ink,
+    font = "Inter",
+    max = 750,
+  ) {
+    ctx.fillStyle = color;
+    ctx.font = weight + " " + size + "px " + font;
+    ctx.letterSpacing = font === "Inter" ? -size * 0.035 + "px" : "0px";
+    ctx.fillText(value, x, y, max);
+  }
+  ctx.fillStyle = graph ? "#171a20" : ticket ? "#fff8eb" : "white";
+  ctx.fillRect(0, 0, 800, 440);
+  if (!mono && !ticket) {
+    ctx.fillStyle = graph ? "#ffffff0c" : "#1523330a";
+    for (let i = 0; i < 800; i += 20) {
+      ctx.fillRect(i, 0, 1, 440);
+      ctx.fillRect(0, i, 800, 1);
+    }
+  }
+  if (mountain) {
+    ctx.save();
+    ctx.globalCompositeOperation = "multiply";
+    ctx.globalAlpha = 0.83;
+    ctx.drawImage(mountain, 382, 78, 470, 313);
+    ctx.restore();
+  }
+  if (graph) {
+    ctx.beginPath();
+    for (let i = 0; i <= 55; i++) {
+      ctx.lineTo(
+        328 + 8.6 * i,
+        370 - i * 4.3 + Math.sin(i * 0.48 + p.seed) * 15 + Math.sin(i * 28) * 9,
+      );
+    }
+    ctx.strokeStyle = "#86bbff";
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.lineTo(810, 430);
+    ctx.lineTo(328, 430);
+    const g = ctx.createLinearGradient(0, 110, 0, 430);
+    g.addColorStop(0, "#78bdff70");
+    g.addColorStop(1, "#78bdff00");
+    ctx.fillStyle = g;
+    ctx.fill();
+  }
+  if (avatar) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(75, 78, 48, 0, 2 * Math.PI);
+    ctx.clip();
+    if (mono) ctx.filter = "grayscale(1)";
+    ctx.drawImage(avatar, 27, 30, 96, 96);
+    ctx.restore();
+  }
+  text(p.handle, 143, 77, 38, 800, graph || mono ? ink : p.color, "Inter", 410);
+  text(p.rank, 144, 109, 22, 500, soft);
+  text("CFWorth", 625, 56, 30, 850);
+  if (style === styles[0]) {
+    text("My", 34, 223, 40, 500, ink, "Georgia");
+    text("Codeforces", 109, 222, 59, 400, ink, "Brush", 261);
+    text("worth", 384, 223, 40, 500, ink, "Georgia");
+  } else text("CODEFORCES WORTH", 33, 207, 22, 700, accent, "monospace");
+  text(money(p.worth), 27, 333, 123, 850, ink, "Inter", ticket ? 492 : 510);
+  if (ticket) {
+    ctx.setLineDash([4, 7]);
+    ctx.strokeStyle = "#9d9688";
+    ctx.beginPath();
+    ctx.moveTo(558, 0);
+    ctx.lineTo(558, 440);
+    ctx.stroke();
+    for (let i = 0; i < 181; i += 5)
+      ctx.fillRect(587 + i, 356, (i % 4) + 1, 34);
+  } else if (mono) {
+    ctx.fillRect(35, 145, 730, 2);
+    ctx.fillRect(35, 358, 730, 2);
+  }
+  [
+    ["Rating", p.rating],
+    ["Peak", p.peak],
+    ["Contests", p.contests],
+  ].forEach(([key, val], i) => {
+    if (ticket) {
+      text(String(key), 590, 114 + i * 84, 20, 600, accent);
+      text(String(val), 590, 155 + i * 84, 38, 800);
+    } else {
+      const x = 34 + 188 * i;
+      text(String(key), x, 398, 22);
+      text(String(val), x + [77, 59, 101][i], 398, 24, 800);
+    }
+  });
+  text("DEMO", 708, 417, 15, 700, soft, "monospace");
+  return el;
+}
+export function Card({ player, style }: { player: Player; style: string }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    let active = true;
+    const canvas = ref.current!;
+    delete canvas.dataset.ready;
+    paint(player, style).then((image) => {
+      if (active) {
+        canvas.getContext("2d")!.drawImage(image, 0, 0);
+        canvas.dataset.ready = "true";
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [player, style]);
+  return (
+    <canvas
+      ref={ref}
+      width={1600}
+      height={880}
+      role="img"
+      aria-label={[
+        player.handle,
+        player.rank,
+        money(player.worth),
+        "Rating " + player.rating,
+        "Peak " + player.peak,
+        "Contests " + player.contests,
+        "Sample data",
+      ].join(", ")}
+    />
+  );
+}
+export function exportCards(root: HTMLElement) {
+  const cards = Array.from(root.querySelectorAll("canvas"));
+  if (!cards.length || cards.some((c) => !c.dataset.ready))
+    throw Error("Please wait for the artwork to load.");
+  const result = document.createElement("canvas");
+  result.width = 1600;
+  result.height = cards.length === 1 ? 880 : 1784;
+  const ctx = result.getContext("2d")!;
+  ctx.fillStyle = "#ddd";
+  ctx.fillRect(0, 0, result.width, result.height);
+  cards.forEach((c, i) => ctx.drawImage(c, 0, 904 * i));
+  return new Promise<Blob>((resolve, reject) =>
+    result.toBlob((b) =>
+      b ? resolve(b) : reject(Error("Image export unavailable")),
+    ),
+  );
+}
