@@ -32,6 +32,7 @@ export default function Home() {
     Pick<Player, "handle" | "worth" | "avatar">[]
   >([]);
   const [boardNote, setBoardNote] = useState("Loading rankings…");
+  const [lastHandle, setLastHandle] = useState("");
   const [pending, setPending] = useState("");
   const seq = useRef(0);
   async function refreshBoard() {
@@ -58,6 +59,7 @@ export default function Home() {
     const ids = q.getAll("handle").slice(0, 2);
     const token = ++seq.current;
     setPlayers([]);
+    setLastHandle(ids[0] || "");
     setPending(ids.join(" and "));
     setStyle(styles.find((v) => v === q.get("style")) || styles[0]);
     setError("");
@@ -201,6 +203,7 @@ export default function Home() {
         <section className={"hero " + (players.length ? "result" : "")}>
           {pending ? (
             <div className="py-16" role="status">
+              <div className="progress" aria-hidden="true" />{" "}
               <p>Checking {pending} on Codeforces…</p>
               <small>
                 Large submission histories can take a little longer.
@@ -221,6 +224,7 @@ export default function Home() {
                 <input
                   name="handle"
                   ref={input}
+                  defaultValue={lastHandle}
                   placeholder="Enter Codeforces handle"
                   aria-label="Codeforces handle"
                   autoComplete="off"
@@ -252,6 +256,16 @@ export default function Home() {
                     <Card key={p.handle} player={p} style={style} />
                   ))}
                 </div>
+                {pair && (
+                  <p className="difference">
+                    {players[0].worth === players[1].worth
+                      ? "Equal worth"
+                      : players[players[0].worth > players[1].worth ? 0 : 1]
+                          .handle +
+                        " leads by " +
+                        money(Math.abs(players[0].worth - players[1].worth))}
+                  </p>
+                )}
                 <div className="tabs">
                   {styles.map((s) => (
                     <button
@@ -305,22 +319,47 @@ export default function Home() {
               <summary className="cursor-pointer">
                 {p.handle} · {p.solved} solved · {p.weeks}/12 active weeks
               </summary>
-              <p className="pt-2">
-                Below 1200 · {p.bins[0]} &nbsp; 1200–1599 · {p.bins[1]} &nbsp;
-                1600–1999 · {p.bins[2]} &nbsp; 2000+ · {p.bins[3]} &nbsp;
-                Unrated · {p.unrated}
-              </p>
+              <div className="distribution">
+                {[
+                  "Below 1200",
+                  "1200–1599",
+                  "1600–1999",
+                  "2000+",
+                  "Unrated",
+                ].map((label, i) => {
+                  const count = [...p.bins, p.unrated][i];
+                  return (
+                    <div key={label}>
+                      <span>{label}</span>
+                      <div>
+                        <i
+                          style={{
+                            width: (100 * count) / Math.max(1, p.solved) + "%",
+                          }}
+                        />
+                      </div>
+                      <b>{count}</b>
+                    </div>
+                  );
+                })}
+                <a
+                  href={"https://codeforces.com/profile/" + p.handle}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  View on Codeforces <ArrowUpRight />
+                </a>
+              </div>
             </details>
           ))}
           <small>
-            Public lookups may appear in the rankings · Results cached for 24
-            hours
+            Checked profiles enter the rankings · Scores refresh after 24 hours
           </small>
         </section>
         <section className="board">
           <div className="bar">
             <h2>
-              Top 50 <span>by worth · {boardNote}</span>
+              Top 50 <span title={boardNote}>by worth</span>
             </h2>
             <button onClick={() => open("compare")}>
               <ArrowLeftRight />
@@ -349,7 +388,17 @@ export default function Home() {
                 onClick={() => go([p.handle])}
               >
                 <span>{String(i + 1).padStart(2, "0")}</span>
-                <img alt="" width="34" height="34" src={p.avatar} />
+                <img
+                  alt=""
+                  width="34"
+                  height="34"
+                  src={p.avatar}
+                  loading="lazy"
+                  onError={(e) => {
+                    if (!e.currentTarget.src.endsWith("/icon.svg"))
+                      e.currentTarget.src = "/icon.svg";
+                  }}
+                />
                 <b>{p.handle}</b>
                 <strong>{money(p.worth)}</strong>
               </button>

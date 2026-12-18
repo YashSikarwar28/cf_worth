@@ -535,3 +535,102 @@ dialog::backdrop {
     transition: none !important;
   }
 }
+.row b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.row img {
+  aspect-ratio: 1;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+.row strong {
+  white-space: nowrap;
+}
+summary {
+  overflow-wrap: anywhere;
+}
+.difference {
+  font-weight: 650;
+  margin-top: 20px;
+  overflow-wrap: anywhere;
+}
+.distribution {
+  padding: 18px 20px 10px;
+  margin-top: 12px;
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+}
+.distribution > div {
+  display: grid;
+  grid-template-columns: 85px 1fr 43px;
+  align-items: center;
+  gap: 14px;
+  padding: 4px 0;
+  text-align: left;
+}
+.distribution b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.distribution div div {
+  background: var(--edge);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.distribution i {
+  display: block;
+  height: 6px;
+  background: var(--ink);
+  border-radius: 8px;
+}
+.distribution a {
+  margin: 12px auto 4px;
+  color: var(--muted);
+}
+.progress {
+  width: 100px;
+  height: 3px;
+  border-radius: 10px;
+  background: var(--edge);
+  margin: 12px auto 20px;
+  overflow: hidden;
+}
+.progress:after {
+  content: "";
+  display: block;
+  background: var(--ink);
+  width: 40%;
+  height: 100%;
+  animation: slide 1s ease-in-out infinite alternate;
+}
+@keyframes slide {
+  to {
+    transform: translateX(150%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .progress:after {
+    animation: none;
+  }
+}
+@media (max-width: 500px) {
+  .result .bar span {
+    font-size: 11px;
+  }
+  .hero small {
+    max-width: 90%;
+    margin-inline: auto;
+  }
+  .challenge p {
+    font-size: 13px;
+  }
+  .result .bar button {
+    font-size: 13px;
+  }
+  .list .row {
+    gap: 9px;
+  }
+}

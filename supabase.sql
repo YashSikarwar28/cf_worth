@@ -27,3 +27,40 @@ $$;
 revoke all on function public.cf_slot() from public,anon,authenticated;
 grant execute on function public.cf_slot() to service_role;
 commit;
+
+-- Replace the placeholder below with the SHA-256 digest of a random
+-- 32-byte server token before provisioning. Never commit the token.
+begin;
+create schema if not exists cf_private;
+revoke all on schema cf_private from public, anon, authenticated;
+create table if not exists cf_private.auth (id boolean primary key check(id), digest text not null);
+revoke all on cf_private.auth from public, anon, authenticated;
+insert into cf_private.auth values(true,'TOKEN_SHA256') on conflict(id) do update set digest=excluded.digest;
+create or replace function public.cf_access(op text, k text default null, payload jsonb default null)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+ token text := current_setting('request.headers',true)::jsonb->>'x-cf-token';
+ result jsonb;
+begin
+ if token is null or not exists(select 1 from cf_private.auth where digest=encode(sha256(convert_to(token,'UTF8')),'hex')) then
+  raise insufficient_privilege using message='Access denied';
+ end if;
+ case op
+ when 'get' then select data into result from public.cf_profiles where handle=k;
+ when 'put' then
+ insert into public.cf_profiles(handle,worth,data) values(lower(payload->>'handle'),(payload->>'worth')::integer,payload)
+ on conflict(handle) do update set worth=excluded.worth,data=excluded.data
+ where (cf_profiles.data->>'updated')::bigint <= (excluded.data->>'updated')::bigint;
+ result:='true';
+ when 'top' then
+ select coalesce(jsonb_agg(jsonb_build_object('handle',data->>'handle','avatar',data->>'avatar','worth',worth) order by worth desc,handle),'[]'::jsonb) into result
+ from (select * from public.cf_profiles order by worth desc,handle limit 50) t;
+ when 'slot' then result:=to_jsonb(public.cf_slot());
+ else raise exception 'Unknown operation';
+ end case;
+ return result;
+end;
+$$;
+revoke all on function public.cf_access(text,text,jsonb) from public,authenticated;
+grant execute on function public.cf_access(text,text,jsonb) to anon;
+commit;

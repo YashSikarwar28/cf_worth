@@ -82,6 +82,11 @@ async function paint(p: Player, style: string) {
     ctx.fillStyle = g;
     ctx.fill();
   }
+  if (graph && p.history.length < 2)
+    text("No rating trend yet", 506, 364, 17, 500, soft);
+  if (!avatar) {
+    text(p.handle[0].toUpperCase(), 50, 97, 58, 800, ink);
+  }
   if (avatar) {
     ctx.save();
     ctx.beginPath();
@@ -101,6 +106,13 @@ async function paint(p: Player, style: string) {
   } else text("CODEFORCES WORTH", 33, 207, 22, 700, accent, "monospace");
   text(money(p.worth), 27, 333, 123, 850, ink, "Inter", ticket ? 492 : 510);
   if (ticket) {
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(32, 351);
+    ctx.quadraticCurveTo(200, 340, 504, 352);
+    ctx.stroke();
+    ctx.lineWidth = 1;
     ctx.setLineDash([4, 7]);
     ctx.strokeStyle = "#9d9688";
     ctx.beginPath();
