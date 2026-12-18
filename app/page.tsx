@@ -221,6 +221,7 @@ export default function Home() {
         );
         return;
       }
+      if (action === "download") setNotice("Preparing PNG…");
       const blob = await exportCards(cards.current!);
       const name =
         "CFWorth-" + players.map((p) => p.handle).join("-vs-") + ".png";
@@ -274,7 +275,11 @@ export default function Home() {
                 </span>{" "}
                 <em>worth?</em>
               </h1>
-              <form className="lookup" onSubmit={submit}>
+              <form
+                className="lookup"
+                onInput={() => setError("")}
+                onSubmit={submit}
+              >
                 <span>@</span>
                 <input
                   name="handle"
@@ -356,11 +361,19 @@ export default function Home() {
                   ))}
                 </div>
                 <div className="actions">
-                  <button className="primary" onClick={() => open("share")}>
+                  <button
+                    className="primary"
+                    disabled={standings === undefined}
+                    onClick={() => open("share")}
+                  >
                     <Share2 />
                     Share{pair ? " comparison" : ""}
                   </button>
-                  <button className="outline" onClick={() => send("download")}>
+                  <button
+                    className="outline"
+                    disabled={standings === undefined}
+                    onClick={() => send("download")}
+                  >
                     <Download />
                     Download
                   </button>
@@ -623,7 +636,11 @@ export default function Home() {
               </p>
             </>
           ) : panel === "compare" ? (
-            <form onSubmit={submit} key={players.map((p) => p.handle).join()}>
+            <form
+              onInput={() => setError("")}
+              onSubmit={submit}
+              key={players.map((p) => p.handle).join()}
+            >
               <p>
                 Enter two Codeforces handles. Higher current rating wins. We’ll
                 compare worth separately.

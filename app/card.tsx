@@ -143,6 +143,9 @@ async function paint(p: Player, style: string, position?: number) {
   text("FOR FUN", 708, 417, 15, 700, soft, "monospace");
   return el;
 }
+// A click can arrive while the avatar or the Summit background is loading.
+const artwork = new WeakMap<HTMLCanvasElement, Promise<HTMLCanvasElement>>();
+
 export function Card({
   player,
   style,
@@ -154,17 +157,17 @@ export function Card({
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    let active = true;
     const canvas = ref.current!;
-    delete canvas.dataset.ready;
-    paint(player, style, position).then((image) => {
-      if (active) {
-        canvas.getContext("2d")!.drawImage(image, 0, 0);
-        canvas.dataset.ready = "true";
-      }
-    });
+    const pending = paint(player, style, position);
+    artwork.set(canvas, pending);
+    pending
+      .then((image) => {
+        if (artwork.get(canvas) === pending)
+          canvas.getContext("2d")!.drawImage(image, 0, 0);
+      })
+      .catch(() => artwork.get(canvas) === pending && artwork.delete(canvas));
     return () => {
-      active = false;
+      artwork.delete(canvas);
     };
   }, [player, style, position]);
   return (
@@ -186,10 +189,16 @@ export function Card({
     />
   );
 }
-export function exportCards(root: HTMLElement) {
-  const cards = Array.from(root.querySelectorAll("canvas"));
-  if (!cards.length || cards.some((c) => !c.dataset.ready))
-    throw Error("Please wait for the artwork to load.");
+export async function exportCards(root: HTMLElement) {
+  const canvases = Array.from(root.querySelectorAll("canvas"));
+  if (!canvases.length) throw Error("No cards to export");
+  const cards = await Promise.all(
+    canvases.map((canvas) => {
+      const pending = artwork.get(canvas);
+      if (!pending) throw Error("Card unavailable");
+      return pending;
+    }),
+  );
   const result = document.createElement("canvas");
   result.width = 1600;
   result.height = cards.length === 1 ? 880 : 1784;
