@@ -20,6 +20,43 @@ import {
 import { valid, Player, money, styles } from "../lib/scoring";
 import { battle } from "../lib/battle";
 import { Card, exportCards } from "./card";
+import type { Standings } from "../lib/store";
+
+function RankLine({
+  handle,
+  standings,
+}: {
+  handle: string;
+  standings: Standings | null | undefined;
+}) {
+  if (!standings)
+    return (
+      <p className="rankline">
+        {standings === null ? "CFWorth rank unavailable" : "Checking rank…"}
+      </p>
+    );
+  const key = handle.toLowerCase();
+  const rank = standings.ranks[key];
+  if (!Number.isInteger(rank))
+    return <p className="rankline">CFWorth rank unavailable</p>;
+  const tourist = standings.ranks.tourist;
+  const gap = Math.abs(rank - tourist);
+  return (
+    <p className="rankline">
+      <strong>
+        CFWorth #{rank} of {standings.total}
+      </strong>{" "}
+      checked profiles
+      {key !== "tourist" && tourist && (
+        <span>
+          {gap} {gap === 1 ? "place" : "places"}{" "}
+          {rank < tourist ? "ahead of" : "behind"} tourist (#{tourist})
+        </span>
+      )}
+    </p>
+  );
+}
+
 type Panel = "compare" | "about" | "share";
 export default function Home() {
   const [players, setPlayers] = useState<Player[]>([]),
@@ -38,14 +75,23 @@ export default function Home() {
   const [lastHandle, setLastHandle] = useState("");
   const [pending, setPending] = useState("");
   const seq = useRef(0);
-  async function refreshBoard() {
+  const [standings, setStandings] = useState<Standings | null>();
+  const boardRequest = useRef(0);
+  async function refreshBoard(ids: string[] = []) {
+    const request = ++boardRequest.current;
+    const query = new URLSearchParams();
+    ids.forEach((id) => query.append("handle", id));
     try {
-      const response = await fetch("/api/leaderboard");
+      const response = await fetch("/api/leaderboard?" + query);
       if (!response.ok) throw Error();
       const data = await response.json();
+      if (request !== boardRequest.current) return;
+      if (ids.length) setStandings(data.standings ?? null);
       setBoard(data.profiles);
       setBoardNote(data.shared ? "Checked profiles" : "Temporary rankings");
     } catch {
+      if (request !== boardRequest.current) return;
+      if (ids.length) setStandings(null);
       setBoardNote("Rankings unavailable");
     }
   }
@@ -64,6 +110,7 @@ export default function Home() {
     const ids = q.getAll("handle").slice(0, 2);
     const token = ++seq.current;
     setPlayers([]);
+    setStandings(undefined);
     setLastHandle(ids[0] || "");
     setPending(ids.join(" and "));
     setStyle(styles.find((v) => v === q.get("style")) || styles[0]);
@@ -100,7 +147,7 @@ export default function Home() {
       .finally(() => {
         if (token === seq.current) {
           setPending("");
-          refreshBoard();
+          refreshBoard(ids);
         }
       });
   }
@@ -281,7 +328,14 @@ export default function Home() {
                 )}
                 <div className="cards" ref={cards}>
                   {players.map((p) => (
-                    <Card key={p.handle} player={p} style={style} />
+                    <div key={p.handle} className="ranked-card">
+                      <RankLine handle={p.handle} standings={standings} />
+                      <Card
+                        player={p}
+                        style={style}
+                        position={standings?.ranks[p.handle.toLowerCase()]}
+                      />
+                    </div>
                   ))}
                 </div>
                 <div className="tabs">
@@ -483,7 +537,7 @@ export default function Home() {
             Portfolio <ArrowUpRight />
           </a>
           <a
-            href="https://github.com/YashSikarwar28"
+            href="https://github.com/YashSikarwar28/cf_worth"
             target="_blank"
             rel="noreferrer"
           >
@@ -540,8 +594,12 @@ export default function Home() {
             <>
               <p>
                 We use public Codeforces data. The leaderboard includes checked
-                profiles only. Ratings scale to 4,000. Unique solves and rated
-                contests use square roots up to 3,000 and 250 respectively.
+                profiles only. CFWorth ranks use the last saved worth across all
+                checked handles, including those outside the top 50. Ties are
+                ordered by handle. These positions are separate from global
+                Codeforces rankings. Ratings scale to 4,000. Unique solves and
+                rated contests use square roots up to 3,000 and 250
+                respectively.
               </p>
               {[
                 "Current rating|30",

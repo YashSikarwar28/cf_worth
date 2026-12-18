@@ -8,6 +8,8 @@ Enter a handle, pick a card style (Summit, Graph, Ticket or Mono), then download
 
 The leaderboard shows the 50 highest scores among profiles checked here. The top three get a podium. Scroll through ranks 4–50 below it, twelve at a time. A profile keeps its last score until someone looks it up again after 24 hours.
 
+Your CFWorth rank counts every checked profile, even outside the top 50. Scores sort from highest to lowest, with lowercase handles breaking ties alphabetically. If you’re #24 and tourist is #2, you’re 22 places behind. This is a ranking within CFWorth. Codeforces has its own rating system.
+
 ## Run locally
 
 Use Node.js 24 and npm.
@@ -53,7 +55,7 @@ Without credentials the app keeps up to 1,000 cached records per process and a p
 
 1. Generate a random 32-byte server token (hex) using a secure password manager. In a local copy of [supabase.sql](supabase.sql), replace TOKEN_SHA256 with the SHA-256 hex digest of the exact token string. Run the SQL in a new Supabase project. The database restricts table access and checks the token on each storage request.
 2. Set SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY and CF_STORAGE_TOKEN (the original token) in server environment variables. Never put the token in client code or commit it.
-3. Redeploy the Next.js application. Confirm a lookup persists across a restart and /api/leaderboard reports shared true.
+3. Redeploy the Next.js application. Check that a lookup persists across a restart. Open `/api/leaderboard?handle=tourist` after looking up tourist and verify `shared` is true and `standings.ranks.tourist` has a position.
 
 Successful lookups store a public handle, summary statistics, rating history, avatar reference and timestamp. Calculations refresh on lookup after 24 hours. Leaderboard records retain each last known score until refreshed or removed. The same server coalesces concurrent requests for the same handle. Supabase coordinates 2.2-second request slots across instances. No visitor login required.
 
@@ -61,7 +63,7 @@ Successful lookups store a public handle, summary statistics, rating history, av
 
 Import the repository as a Next.js project with the root directory set to `./`. The API routes need a server runtime. Add the three variables above under **Settings → Environment Variables** for Production, then redeploy.
 
-Enable **Web Analytics** in the project dashboard. The production layout loads Vercel’s tracking script. Local and preview builds skip it.
+Enable **Web Analytics** in the project dashboard. The production layout mounts `@vercel/analytics/next` once. Local and preview builds skip it.
 
 If you change domains, update the canonical URL in [app/layout.tsx](app/layout.tsx), [robots.txt](public/robots.txt) and [sitemap.xml](public/sitemap.xml).
 

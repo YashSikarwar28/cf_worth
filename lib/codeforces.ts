@@ -51,11 +51,19 @@ async function load(handle: string, key: string) {
   const submissions: Submission[] = [];
   const count = 5000;
   for (let from = 1; ; from += count) {
-    if (from > 100000)
+    if (
+      from > 100000 &&
+      (
+        await call<Submission>(
+          "user.status?handle=" + user.handle + "&from=" + from + "&count=1",
+        )
+      ).length
+    )
       throw new LookupError(
         "This history is too large to process completely.",
         422,
       );
+    if (from > 100000) break;
     const page = await call<Submission>(
       "user.status?handle=" + user.handle + "&from=" + from + "&count=" + count,
     );

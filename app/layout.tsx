@@ -4,7 +4,7 @@ import "./style.css";
 
 const title = "CFWorth | Codeforces Profile Worth Calculator";
 const description =
-  "Enter a Codeforces handle to estimate your profile worth from ratings, solves and contests. Compare two coders, download a card or browse the top 50.";
+  "Calculate your Codeforces profile worth, see your CFWorth rank against tourist, battle a friend and share your scorecard.";
 
 const images = [
   {

@@ -745,3 +745,22 @@ summary {
     gap: 4px;
   }
 }
+.ranked-card {
+  min-width: 0;
+  align-self: end;
+}
+.rankline {
+  margin: 0 auto 12px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.rankline strong {
+  color: var(--ink);
+  font-size: 16px;
+  letter-spacing: -0.03em;
+}
+.rankline span {
+  display: block;
+}

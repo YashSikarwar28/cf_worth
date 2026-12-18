@@ -55,6 +55,16 @@ begin
  when 'top' then
  select coalesce(jsonb_agg(jsonb_build_object('handle',data->>'handle','avatar',data->>'avatar','worth',worth) order by worth desc,handle),'[]'::jsonb) into result
  from (select * from public.cf_profiles order by worth desc,handle limit 50) t;
+ when 'positions' then
+ select jsonb_build_object(
+   'total', (select count(*) from public.cf_profiles),
+   'ranks', coalesce(jsonb_object_agg(handle, position), '{}'::jsonb)
+ ) into result
+ from (
+   select handle, row_number() over (order by worth desc, handle) as position
+   from public.cf_profiles
+ ) ranked
+ where handle = 'tourist' or handle = any(string_to_array(k, ','));
  when 'slot' then result:=to_jsonb(public.cf_slot());
  else raise exception 'Unknown operation';
  end case;

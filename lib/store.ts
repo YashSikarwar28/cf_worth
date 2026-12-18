@@ -8,7 +8,7 @@ const store = globalThis as typeof globalThis & {
 const memory = (store.cfMemory ??= new Map<string, Player>());
 export const shared = !!(url && key && token);
 async function db(
-  op: "slot" | "top" | "put" | "get",
+  op: "slot" | "positions" | "top" | "put" | "get",
   args: { k?: string; payload?: Player } = {},
 ) {
   const res = await fetch(url + "/rest/v1/rpc/cf_access", {
@@ -37,11 +37,28 @@ export async function save(p: Player) {
   memory.set(handle, p);
   if (memory.size > 1000) memory.delete(memory.keys().next().value!);
 }
+function orderedProfiles() {
+  return [...memory.values()].sort(
+    (a, b) =>
+      b.worth - a.worth ||
+      (a.handle.toLowerCase() < b.handle.toLowerCase() ? -1 : 1),
+  );
+}
+export type Standings = { total: number; ranks: Record<string, number> };
+export async function positions(ids: string[]): Promise<Standings> {
+  const keys = ids.map((id) => id.toLowerCase());
+  if (shared) return db("positions", { k: keys.join(",") });
+  const all = orderedProfiles();
+  const ranks: Record<string, number> = Object.create(null);
+  all.forEach((p, i) => {
+    const handle = p.handle.toLowerCase();
+    if (handle === "tourist" || keys.includes(handle)) ranks[handle] = i + 1;
+  });
+  return { total: all.length, ranks };
+}
 export async function leaderboard() {
   if (shared) return db("top");
-  const list = [...memory.values()]
-    .sort((a, b) => b.worth - a.worth || a.handle.localeCompare(b.handle))
-    .slice(0, 50);
+  const list = orderedProfiles().slice(0, 50);
   return list.map(({ handle, worth, avatar }) => ({ handle, worth, avatar }));
 }
 export const wait = (ms: number) =>

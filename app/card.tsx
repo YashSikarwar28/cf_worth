@@ -11,7 +11,7 @@ async function picture(src: string) {
   }
 }
 // Draw the same high-resolution artwork for display and export.
-async function paint(p: Player, style: string) {
+async function paint(p: Player, style: string, position?: number) {
   const [avatar, mountain] = await Promise.all([
     picture(p.avatar),
     style === "Summit" ? picture("/summit.webp") : null,
@@ -99,6 +99,7 @@ async function paint(p: Player, style: string) {
   text(p.handle, 143, 77, 38, 800, graph || mono ? ink : p.color, "Inter", 410);
   text(p.rank, 144, 109, 22, 500, soft);
   text("CFWorth", 625, 56, 30, 850);
+  if (position) text("Rank #" + position, 625, 83, 20, 650, soft, "Inter", 145);
   if (style === styles[0]) {
     text("My", 34, 223, 40, 500, ink, "Georgia");
     text("Codeforces", 109, 222, 59, 400, ink, "Brush", 261);
@@ -142,13 +143,21 @@ async function paint(p: Player, style: string) {
   text("FOR FUN", 708, 417, 15, 700, soft, "monospace");
   return el;
 }
-export function Card({ player, style }: { player: Player; style: string }) {
+export function Card({
+  player,
+  style,
+  position,
+}: {
+  player: Player;
+  style: string;
+  position?: number;
+}) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     let active = true;
     const canvas = ref.current!;
     delete canvas.dataset.ready;
-    paint(player, style).then((image) => {
+    paint(player, style, position).then((image) => {
       if (active) {
         canvas.getContext("2d")!.drawImage(image, 0, 0);
         canvas.dataset.ready = "true";
@@ -157,7 +166,7 @@ export function Card({ player, style }: { player: Player; style: string }) {
     return () => {
       active = false;
     };
-  }, [player, style]);
+  }, [player, style, position]);
   return (
     <canvas
       ref={ref}
@@ -171,6 +180,7 @@ export function Card({ player, style }: { player: Player; style: string }) {
         "Rating " + player.rating,
         "Peak " + player.peak,
         "Contests " + player.contests,
+        ...(position ? ["CFWorth rank " + position] : []),
         "For fun",
       ].join(", ")}
     />
