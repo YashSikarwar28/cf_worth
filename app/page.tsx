@@ -15,9 +15,8 @@ import {
   X,
   Check,
 } from "lucide-react";
-import { board, profile, Player, money, styles } from "./demo";
+import { valid, Player, money, styles } from "../lib/scoring";
 import { Card, exportCards } from "./card";
-const valid = /^[A-Za-z0-9_.-]{1,24}$/;
 type Panel = "compare" | "about" | "share";
 export default function Home() {
   const [players, setPlayers] = useState<Player[]>([]),
@@ -29,10 +28,27 @@ export default function Home() {
   const modal = useRef<HTMLDialogElement>(null),
     input = useRef<HTMLInputElement>(null),
     cards = useRef<HTMLDivElement>(null);
+  const [board, setBoard] = useState<
+    Pick<Player, "handle" | "worth" | "avatar">[]
+  >([]);
+  const [boardNote, setBoardNote] = useState("Loading rankings…");
+  const [pending, setPending] = useState("");
+  const seq = useRef(0);
+  async function refreshBoard() {
+    try {
+      const response = await fetch("/api/leaderboard");
+      if (!response.ok) throw Error();
+      const data = await response.json();
+      setBoard(data.profiles);
+      setBoardNote(data.shared ? "Checked profiles" : "Temporary rankings");
+    } catch {
+      setBoardNote("Rankings unavailable");
+    }
+  }
   const pair = players.length === 2;
   const title =
     players.map((p) => p.handle + " " + money(p.worth)).join(" vs ") +
-    " · CFWorth demo";
+    " · CFWorth · For fun";
   function theme(on: boolean) {
     document.documentElement.classList.toggle("dark", on);
     setDark(on);
@@ -40,13 +56,50 @@ export default function Home() {
   function restore() {
     const q = new URLSearchParams(location.search);
     const ids = q.getAll("handle").slice(0, 2);
-    setPlayers(ids.every((s) => valid.test(s)) ? ids.map(profile) : []);
+    const token = ++seq.current;
+    setPlayers([]);
+    setPending(ids.join(" and "));
     setStyle(styles.find((v) => v === q.get("style")) || styles[0]);
     setError("");
     setNotice("");
+    if (!ids.length) return;
+    if (
+      !ids.every((v) => valid.test(v)) ||
+      new Set(ids.map((v) => v.toLowerCase())).size !== ids.length
+    ) {
+      setPending("");
+      setError("Enter valid, distinct handles.");
+      return;
+    }
+    Promise.all(
+      ids.map(async (id) => {
+        const r = await fetch("/api/profile?handle=" + encodeURIComponent(id));
+        const body = await r.json();
+        if (!r.ok) throw new Error(body.error);
+        return body as Player;
+      }),
+    )
+      .then((results) => {
+        if (token === seq.current) setPlayers(results);
+      })
+      .catch((e) => {
+        if (token === seq.current)
+          setError(
+            e instanceof SyntaxError || e instanceof TypeError
+              ? "Could not reach the profile service. Please retry."
+              : e.message,
+          );
+      })
+      .finally(() => {
+        if (token === seq.current) {
+          setPending("");
+          refreshBoard();
+        }
+      });
   }
   useEffect(() => {
     restore();
+    refreshBoard();
     theme(localStorage.getItem("theme") === "dark");
     window.addEventListener("popstate", restore);
     return () => window.removeEventListener("popstate", restore);
@@ -61,6 +114,10 @@ export default function Home() {
       location.pathname + (ids.length ? "?" + q : ""),
     );
     modal.current?.close();
+    if (replace) {
+      setStyle(s);
+      return;
+    }
     restore();
     if (!replace) {
       window.scrollTo(0, 0);
@@ -103,7 +160,8 @@ export default function Home() {
       }
       if (action === "x") {
         window.open(
-          "https://twitter.com/intent/tweet?text=" + encodeURIComponent(title),
+          "https://twitter.com/intent/tweet?text=" +
+            encodeURIComponent(title + " " + location.href),
           "_blank",
           "noopener,noreferrer",
         );
@@ -141,7 +199,17 @@ export default function Home() {
     <>
       <main>
         <section className={"hero " + (players.length ? "result" : "")}>
-          {!players.length ? (
+          {pending ? (
+            <div className="py-16" role="status">
+              <p>Checking {pending} on Codeforces…</p>
+              <small>
+                Large submission histories can take a little longer.
+              </small>
+              <button className="outline mt-5" onClick={() => go([])}>
+                Back
+              </button>
+            </div>
+          ) : !players.length ? (
             <>
               <h1>
                 How much is your
@@ -172,7 +240,12 @@ export default function Home() {
                   <button onClick={() => go(pair ? [players[0].handle] : [])}>
                     <ArrowLeft /> {pair ? "Back" : "Check another"}
                   </button>
-                  <span>Sample data</span>
+                  <span>
+                    Updated{" "}
+                    {new Date(
+                      Math.min(...players.map((p) => p.updated)),
+                    ).toLocaleString()}
+                  </span>
                 </div>
                 <div className="cards" ref={cards}>
                   {players.map((p) => (
@@ -224,12 +297,30 @@ export default function Home() {
               </div>
             </>
           )}
-          <small>Frontend preview · Sample data only</small>
+          {players.map((p) => (
+            <details
+              className="mx-auto mt-4 max-w-xl px-4 text-sm"
+              key={p.handle}
+            >
+              <summary className="cursor-pointer">
+                {p.handle} · {p.solved} solved · {p.weeks}/12 active weeks
+              </summary>
+              <p className="pt-2">
+                Below 1200 · {p.bins[0]} &nbsp; 1200–1599 · {p.bins[1]} &nbsp;
+                1600–1999 · {p.bins[2]} &nbsp; 2000+ · {p.bins[3]} &nbsp;
+                Unrated · {p.unrated}
+              </p>
+            </details>
+          ))}
+          <small>
+            Public lookups may appear in the rankings · Results cached for 24
+            hours
+          </small>
         </section>
         <section className="board">
           <div className="bar">
             <h2>
-              Top 50 <span>by worth</span>
+              Top 50 <span>by worth · {boardNote}</span>
             </h2>
             <button onClick={() => open("compare")}>
               <ArrowLeftRight />
@@ -238,10 +329,19 @@ export default function Home() {
           </div>
           <div
             className="list"
+            style={{ height: board.length < 10 ? "auto" : undefined }}
             role="region"
-            aria-label="Top 50 sample profiles by worth"
+            aria-label="Top 50 checked profiles by worth"
             tabIndex={0}
           >
+            {!board.length && (
+              <p className="p-6 text-center text-sm">
+                {boardNote.startsWith("Loading") ||
+                boardNote.includes("unavailable")
+                  ? boardNote
+                  : "Check a handle to start the leaderboard."}
+              </p>
+            )}
             {board.map((p, i) => (
               <button
                 key={p.handle}
@@ -342,8 +442,9 @@ export default function Home() {
           {panel === "about" ? (
             <>
               <p>
-                Try any handle to preview a sample card. Live Codeforces lookups
-                are coming later. The leaderboard and amounts here are examples.
+                We use public Codeforces data. The leaderboard includes checked
+                profiles only. Ratings scale to 4,000. Unique solves and rated
+                contests use square roots up to 3,000 and 250 respectively.
               </p>
               {[
                 "Current rating|30",
@@ -359,13 +460,16 @@ export default function Home() {
                 </div>
               ))}
               <p>
-                These are the planned weights. The dollar value is for fun, not
-                an appraisal of your skills.
+                Difficulty averages rated solves from 800 to 2800, using at
+                least 25 as the divisor. Consistency counts weeks with accepted
+                submissions over 12 rolling weeks. Each percentage point adds
+                $2,000, up to $200,000. Unrated accounts receive no rating
+                points. This is for fun.
               </p>
             </>
           ) : panel === "compare" ? (
             <form onSubmit={submit} key={players.map((p) => p.handle).join()}>
-              <p>Compare two sample profiles.</p>
+              <p>Compare two Codeforces profiles.</p>
               {[0, 1].map((i) => (
                 <input
                   key={i}
@@ -385,7 +489,7 @@ export default function Home() {
             </form>
           ) : (
             <>
-              <p>Sample data · Preview links require site access.</p>
+              <p>Shared links show the latest available scores.</p>
               {(
                 [
                   ["copy", "Copy image", Copy],

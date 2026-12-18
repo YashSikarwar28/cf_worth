@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { Player, money, styles } from "./demo";
+import { Player, money, styles } from "../lib/scoring";
 async function picture(src: string) {
   const img = new Image();
   img.src = src;
@@ -61,14 +61,16 @@ async function paint(p: Player, style: string) {
     ctx.drawImage(mountain, 382, 78, 470, 313);
     ctx.restore();
   }
-  if (graph) {
+  if (graph && p.history.length > 1) {
     ctx.beginPath();
-    for (let i = 0; i <= 55; i++) {
+    const high = Math.max(...p.history),
+      low = Math.min(...p.history);
+    p.history.forEach((v, i) =>
       ctx.lineTo(
-        328 + 8.6 * i,
-        370 - i * 4.3 + Math.sin(i * 0.48 + p.seed) * 15 + Math.sin(i * 28) * 9,
-      );
-    }
+        328 + (470 * i) / (p.history.length - 1),
+        365 - (220 * (v - low)) / Math.max(1, high - low),
+      ),
+    );
     ctx.strokeStyle = "#86bbff";
     ctx.lineWidth = 2.5;
     ctx.stroke();
@@ -125,7 +127,7 @@ async function paint(p: Player, style: string) {
       text(String(val), x + [77, 59, 101][i], 398, 24, 800);
     }
   });
-  text("DEMO", 708, 417, 15, 700, soft, "monospace");
+  text("FOR FUN", 708, 417, 15, 700, soft, "monospace");
   return el;
 }
 export function Card({ player, style }: { player: Player; style: string }) {
@@ -157,7 +159,7 @@ export function Card({ player, style }: { player: Player; style: string }) {
         "Rating " + player.rating,
         "Peak " + player.peak,
         "Contests " + player.contests,
-        "Sample data",
+        "For fun",
       ].join(", ")}
     />
   );

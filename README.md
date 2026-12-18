@@ -1,43 +1,38 @@
-# cf_worth
+# CFWorth
 
-CFWorth is a Codeforces profile card designer built with Next.js, React, TypeScript and Tailwind CSS. Developed by Yash Sikarwar.
+Enter a Codeforces handle to generate a shareable card from public profile data, compare two handles or see the highest scores checked here. This project by Yash Sikarwar uses Next.js, TypeScript and Tailwind. Values are for entertainment.
 
-## Frontend preview
+## Local development
 
-Enter a handle like `sample_dev` or select one of 50 sample profiles. Switch between Summit, Graph, Ticket and Mono. Download a PNG or compare two handles. The footer contains the scoring explanation and theme switch.
+Use Node.js 24 and npm. Run `npm ci`, then `npm run dev` and visit http://localhost:3000. No Codeforces key is required. Run `npm test`, `npm run typecheck`, `npm run build` and `npm start` to verify and serve the production application. Use a Next.js server, not static export.
 
-This version is a demo. It generates deterministic example numbers for arbitrary handles and uses sample rankings, graph lines and landscape avatars. It does not verify that a handle exists or fetch live Codeforces data. Exports are marked DEMO. Profile links include the entered handles and style in the URL. A private preview link requires permission to view.
+## What gets counted
 
-## Run locally
+The server reads user.info, user.rating and paginated user.status from the [official API](https://codeforces.com/apiHelp/methods). It counts rated contests from rating history, and distinct accepted problems by contest or problem set and index. Profiles with missing ratings show an em dash. Incomplete API requests fail without storing a partial result. Histories over 100,000 submissions are declined. Very large profiles or busy queues may exceed the hosting timeout.
 
-Use Node.js 22 or 24 and npm.
+## Scoring v1
 
-```sh
-npm ci
-npm run dev
-```
+Each component uses a fraction from 0 to 1. Multiply by its weight, sum, multiply by 2,000 and round to the nearest dollar. The maximum is $200,000.
 
-Open http://localhost:3000. No secrets or Supabase account are needed.
+| Component | Weight | Fraction before capping |
+|---|---:|---|
+| Rating | 30% | Current / 4,000 |
+| Peak | 15% | Maximum / 4,000 |
+| Solves | 20% | Square root of (unique solves / 3,000) |
+| Difficulty | 15% | Sum of individually clamped (difficulty − 800) / 2,000 divided by the greater of 25 and the rated solve count |
+| Contests | 10% | Square root of (rated contests / 250) |
+| Consistency | 10% | Rolling seven-day periods with an accepted submission / 12 over the last 84 days |
 
-## Verify and build
+Unrated accounts earn zero rating points. Unrated problems count toward solves but do not contribute to difficulty. Repeat accepts can contribute to active weeks but never add extra solves.
 
-```sh
-npm run typecheck
-npm test
-npm run build
-```
+## Persistent storage
 
-The static site is generated in `out/`. Serve it at the root of a domain. Clipboard and device sharing require HTTPS or localhost and browser support. PNG download works without the Web Share API.
+Without credentials the app keeps up to 1,000 cached records per process and a process-local queue. For multiple server instances use a dedicated Supabase project.
 
-## Implementation
+1. Execute [supabase.sql](supabase.sql) in the Supabase SQL editor. It creates the rankings table and an atomic request slot function with access limited to the service role.
+2. Set SUPABASE_URL and SUPABASE_SECRET_KEY in server environment variables. Never put the secret in client code or commit it.
+3. Redeploy the Next.js application. Confirm a lookup persists across a restart and /api/leaderboard reports shared true.
 
-- `app/page.tsx` contains the lookup, leaderboard, sharing and comparison views.
-- `app/demo.ts` provides sample data. Replace this with a server-backed data source during API integration.
-- `app/card.tsx` draws the cards at 1600 by 880 pixels and exports a pair as one vertically stacked image.
-- `app/style.css` defines the responsive layout and themes.
+Successful lookups store a public handle, summary statistics, rating history, avatar reference and timestamp. Calculations refresh on lookup after 24 hours. Leaderboard records retain each last known score until refreshed or removed. The same server coalesces concurrent requests for the same handle. Supabase coordinates 2.2-second request slots across instances. No visitor login required.
 
-Planned scoring weights are current rating 30%, highest rating 15%, unique problems solved 20%, problem difficulty 15%, contest participation 10%, consistency 10%. These weights are for the next phase. The frontend does not calculate real valuations.
-
-## Artwork
-
-Summit uses a generated mountain engraving. Demo thumbnails use landscape photos from Unsplash, listed in ASSETS.md. Fonts are packaged through Fontsource.
+Card exports use canvas. Clipboard and native sharing require compatible browsers and HTTPS or localhost. The mountain artwork is generated. The old preview used demo avatars listed in ASSETS.md.
