@@ -20,7 +20,7 @@
   --muted: #686870;
   --edge: #d7d8dc;
   --hover: #f6f7f9;
-  --grid: #2028330c;
+  --grid: #20283316;
   --row: 50px;
 }
 .dark {
@@ -30,7 +30,7 @@
   --muted: #b1b2b9;
   --edge: #3c3c44;
   --hover: #212124;
-  --grid: #ffffff0e;
+  --grid: #ffffff18;
 }
 body {
   font-family: Inter, sans-serif;
@@ -83,10 +83,10 @@ svg {
   background-image:
     linear-gradient(var(--grid) 1px, transparent 1px),
     linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-  background-size: 23px 23px;
+  background-size: 28px 28px;
   mask-image: radial-gradient(
-    ellipse 620px 75% at 50% 26%,
-    black 5%,
+    ellipse 710px 82% at 50% 30%,
+    black 24%,
     transparent 100%
   );
 }
@@ -202,7 +202,7 @@ footer p {
   margin-left: 7px;
 }
 .list {
-  height: calc(10 * var(--row) + 2px);
+  max-height: calc(15 * var(--row) + 2px);
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: #a5a6ae var(--hover);
@@ -409,8 +409,12 @@ dialog::backdrop {
   }
   .hero:before,
   .challenge:before {
-    background-size: 16px 16px;
-    mask-image: radial-gradient(ellipse 70% 60% at 50% 33%, black, transparent);
+    background-size: 20px 20px;
+    mask-image: radial-gradient(
+      ellipse 80% 70% at 50% 33%,
+      black 20%,
+      transparent
+    );
   }
   h1 {
     font-size: 9.3vw;

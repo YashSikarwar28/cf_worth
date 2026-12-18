@@ -1,18 +1,40 @@
 # CFWorth
 
-Enter a Codeforces handle to generate a shareable card from public profile data, compare two handles or see the highest scores checked here. This project by Yash Sikarwar uses Next.js, TypeScript and Tailwind. Values are for entertainment.
+[Try CFWorth](https://cf-worth-eight.vercel.app/) · [Codeforces API](https://codeforces.com/apiHelp/methods)
 
-## Local development
+How much would your Codeforces profile be worth if every accepted solution counted toward a price tag? I built CFWorth to give that question a number you can share with friends. The dollar amount is just for fun.
 
-Use Node.js 24 and npm. Run `npm ci`, then `npm run dev` and visit http://localhost:3000. No Codeforces key is required. Run `npm test`, `npm run typecheck`, `npm run build` and `npm start` to verify and serve the production application. Use a Next.js server, not static export.
+Enter a handle, pick a card style (Summit, Graph, Ticket or Mono), then download a PNG or share the link. Use **Compare** to put two handles side by side.
+
+The leaderboard shows the 50 highest scores among profiles checked here. Scroll past the first 15 to see the rest. A profile keeps its last score until someone looks it up again after 24 hours.
+
+## Run locally
+
+Use Node.js 24 and npm.
+
+```sh
+git clone https://github.com/YashSikarwar28/cf_worth.git
+cd cf_worth
+npm ci
+npm run dev
+```
+
+Open [localhost:3000](http://localhost:3000). You can try the app without a Codeforces key or database. Local rankings disappear when the server restarts.
+
+```sh
+npm test
+npm run typecheck
+npm run build
+npm start
+```
 
 ## What gets counted
 
 The server reads user.info, user.rating and paginated user.status from the [official API](https://codeforces.com/apiHelp/methods). It counts rated contests from rating history, and distinct accepted problems by contest or problem set and index. Profiles with missing ratings show an em dash. Incomplete API requests fail without storing a partial result. Histories over 100,000 submissions are declined. Very large profiles or busy queues may exceed the hosting timeout.
 
-## Scoring v1
+## How the score works
 
-Each component uses a fraction from 0 to 1. Multiply by its weight, sum, multiply by 2,000 and round to the nearest dollar. The maximum is $200,000.
+[The scoring function](lib/scoring.ts) uses a fraction from 0 to 1 for each component. Multiply by its weight, sum, multiply by 2,000 and round to the nearest dollar. The maximum is $200,000.
 
 | Component | Weight | Fraction before capping |
 |---|---:|---|
@@ -35,4 +57,19 @@ Without credentials the app keeps up to 1,000 cached records per process and a p
 
 Successful lookups store a public handle, summary statistics, rating history, avatar reference and timestamp. Calculations refresh on lookup after 24 hours. Leaderboard records retain each last known score until refreshed or removed. The same server coalesces concurrent requests for the same handle. Supabase coordinates 2.2-second request slots across instances. No visitor login required.
 
-Card exports use canvas. Clipboard and native sharing require compatible browsers and HTTPS or localhost. The mountain artwork is generated. The old preview used demo avatars listed in ASSETS.md.
+## Deploy on Vercel
+
+Import the repository as a Next.js project with the root directory set to `./`. The API routes need a server runtime. Add the three variables above under **Settings → Environment Variables** for Production, then redeploy.
+
+Enable **Web Analytics** in the project dashboard. The production layout loads Vercel’s tracking script. Local and preview builds skip it.
+
+If you change domains, update the canonical URL in [app/layout.tsx](app/layout.tsx), [robots.txt](public/robots.txt) and [sitemap.xml](public/sitemap.xml).
+
+## Where things live
+
+- [app/page.tsx](app/page.tsx) handles lookup, comparison and the leaderboard.
+- [app/card.tsx](app/card.tsx) draws the cards on canvas. Download works as a fallback when the browser cannot share files.
+- [lib/codeforces.ts](lib/codeforces.ts) fetches public data and paginates submissions.
+- [lib/store.ts](lib/store.ts) handles caching, request pacing and shared rankings.
+
+Built by [Yash Sikarwar](https://github.com/YashSikarwar28). CFWorth is an independent project and has no affiliation with Codeforces.

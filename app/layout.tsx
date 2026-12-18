@@ -1,13 +1,38 @@
+import type { Metadata } from "next";
+import Script from "next/script";
 import "./style.css";
-export const metadata = {
-  title: "CFWorth — How much is your Codeforces worth?",
-  description:
-    "Create a Codeforces worth card, compare handles and share your results.",
+
+const title = "CFWorth | Codeforces Profile Worth Calculator";
+const description =
+  "Enter a Codeforces handle to estimate your profile worth from ratings, solves and contests. Compare two coders, download a card or browse the top 50.";
+
+export const metadata: Metadata = {
+  metadataBase: new URL("https://cf-worth-eight.vercel.app"),
+  title,
+  description,
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    siteName: "CFWorth",
+    url: "/",
+    title,
+    description,
+  },
+  twitter: { card: "summary_large_image", title, description },
 };
+
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        {children}
+        {process.env.VERCEL_ENV === "production" && (
+          <Script
+            src="/_vercel/insights/script.js"
+            strategy="afterInteractive"
+          />
+        )}
+      </body>
     </html>
   );
 }

@@ -353,7 +353,8 @@ export default function Home() {
             </details>
           ))}
           <small>
-            Checked profiles enter the rankings · Scores refresh after 24 hours
+            Checked profiles enter the rankings · Check again after 24 hours to
+            refresh
           </small>
         </section>
         <section className="board">
@@ -368,7 +369,6 @@ export default function Home() {
           </div>
           <div
             className="list"
-            style={{ height: board.length < 10 ? "auto" : undefined }}
             role="region"
             aria-label="Top 50 checked profiles by worth"
             tabIndex={0}
