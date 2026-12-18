@@ -4,9 +4,9 @@
 
 How much would your Codeforces profile be worth if every accepted solution counted toward a price tag? I built CFWorth to give that question a number you can share with friends. The dollar amount is just for fun.
 
-Enter a handle, pick a card style (Summit, Graph, Ticket or Mono), then download a PNG or share the link. Use **Compare** to put two handles side by side.
+Enter a handle, pick a card style (Summit, Graph, Ticket or Mono), then download a PNG or share the link. Open **Battle Mode** and enter two handles. Higher current Codeforces rating wins. The cards also show who leads in worth, which can be a different person.
 
-The leaderboard shows the 50 highest scores among profiles checked here. Scroll past the first 15 to see the rest. A profile keeps its last score until someone looks it up again after 24 hours.
+The leaderboard shows the 50 highest scores among profiles checked here. The top three get a podium. Scroll through ranks 4–50 below it, twelve at a time. A profile keeps its last score until someone looks it up again after 24 hours.
 
 ## Run locally
 

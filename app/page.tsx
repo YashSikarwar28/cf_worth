@@ -1,6 +1,8 @@
 "use client";
 import { useRef, useState, useEffect, FormEvent } from "react";
 import {
+  Crown,
+  Swords,
   ArrowLeft,
   ArrowRight,
   ArrowUp,
@@ -16,6 +18,7 @@ import {
   Check,
 } from "lucide-react";
 import { valid, Player, money, styles } from "../lib/scoring";
+import { battle } from "../lib/battle";
 import { Card, exportCards } from "./card";
 type Panel = "compare" | "about" | "share";
 export default function Home() {
@@ -47,6 +50,8 @@ export default function Home() {
     }
   }
   const pair = players.length === 2;
+  const outcome = pair ? battle(players[0], players[1]) : null;
+  const podiumSize = board.length >= 3 ? 3 : 0;
   const title =
     players.map((p) => p.handle + " " + money(p.worth)).join(" vs ") +
     " · CFWorth · For fun";
@@ -254,21 +259,31 @@ export default function Home() {
                     ).toLocaleString()}
                   </span>
                 </div>
+                {outcome && (
+                  <section
+                    className="verdict"
+                    aria-label="Battle results"
+                    role="status"
+                  >
+                    <div>
+                      <span>Codeforces rating</span>
+                      <strong>{outcome.rating}</strong>
+                    </div>
+                    <div>
+                      <span>CFWorth</span>
+                      <strong>{outcome.worth}</strong>
+                    </div>
+                    <button onClick={() => open("compare")}>
+                      <Swords size={17} />
+                      Rematch
+                    </button>
+                  </section>
+                )}
                 <div className="cards" ref={cards}>
                   {players.map((p) => (
                     <Card key={p.handle} player={p} style={style} />
                   ))}
                 </div>
-                {pair && (
-                  <p className="difference">
-                    {players[0].worth === players[1].worth
-                      ? "Equal worth"
-                      : players[players[0].worth > players[1].worth ? 0 : 1]
-                          .handle +
-                        " leads by " +
-                        money(Math.abs(players[0].worth - players[1].worth))}
-                  </p>
-                )}
                 <div className="tabs">
                   {styles.map((s) => (
                     <button
@@ -306,7 +321,7 @@ export default function Home() {
                     >
                       <ArrowLeftRight />
                       {players[0].handle === "tourist"
-                        ? "Compare handles"
+                        ? "Battle Mode"
                         : "Compare with tourist"}
                     </button>
                   )}
@@ -362,14 +377,48 @@ export default function Home() {
               Top 50 <span title={boardNote}>by worth</span>
             </h2>
             <button onClick={() => open("compare")}>
-              <ArrowLeftRight />
-              Compare
+              <Swords size={19} />
+              Battle Mode
             </button>
           </div>
+          {podiumSize === 3 && (
+            <div
+              className="podium"
+              aria-label="Top three by worth"
+              role="group"
+            >
+              {board.slice(0, 3).map((p, i) => (
+                <button
+                  key={p.handle}
+                  className="medalist"
+                  onClick={() => go([p.handle])}
+                  title={p.handle}
+                  aria-label={`Rank ${i + 1}, ${p.handle}, ${money(p.worth)}`}
+                >
+                  {i === 0 && <Crown size={26} aria-hidden="true" />}
+                  <img
+                    alt=""
+                    src={p.avatar}
+                    onError={(e) => {
+                      if (!e.currentTarget.src.endsWith("/icon.svg"))
+                        e.currentTarget.src = "/icon.svg";
+                    }}
+                  />
+                  <span>@{p.handle}</span>
+                  <strong>{money(p.worth)}</strong>
+                  <b>{i + 1}</b>
+                </button>
+              ))}
+            </div>
+          )}
           <div
             className="list"
             role="region"
-            aria-label="Top 50 checked profiles by worth"
+            aria-label={
+              podiumSize
+                ? "Ranks 4 to 50 by worth"
+                : "Checked profiles by worth"
+            }
             tabIndex={0}
           >
             {!board.length && (
@@ -380,13 +429,13 @@ export default function Home() {
                   : "Check a handle to start the leaderboard."}
               </p>
             )}
-            {board.map((p, i) => (
+            {board.slice(podiumSize).map((p, i) => (
               <button
                 key={p.handle}
                 className="row"
                 onClick={() => go([p.handle])}
               >
-                <span>{String(i + 1).padStart(2, "0")}</span>
+                <span>#{i + podiumSize + 1}</span>
                 <img
                   alt=""
                   width="34"
@@ -481,7 +530,7 @@ export default function Home() {
                 ? "How it works"
                 : panel === "share"
                   ? "Share your " + (pair ? "comparison" : "card")
-                  : "Compare handles"}
+                  : "Battle Mode"}
             </h2>
             <button aria-label="Close" onClick={() => modal.current?.close()}>
               <X />
@@ -517,7 +566,10 @@ export default function Home() {
             </>
           ) : panel === "compare" ? (
             <form onSubmit={submit} key={players.map((p) => p.handle).join()}>
-              <p>Compare two Codeforces profiles.</p>
+              <p>
+                Enter two Codeforces handles. Higher current rating wins. We’ll
+                compare worth separately.
+              </p>
               {[0, 1].map((i) => (
                 <input
                   key={i}
@@ -531,8 +583,8 @@ export default function Home() {
               ))}
               {error && <p role="alert">{error}</p>}
               <button className="primary">
-                <ArrowLeftRight />
-                Compare
+                <Swords size={18} />
+                Start battle
               </button>
             </form>
           ) : (
